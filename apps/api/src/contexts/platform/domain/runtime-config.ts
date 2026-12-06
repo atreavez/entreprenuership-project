@@ -44,6 +44,19 @@ export function validateRuntimeConfig(env:RuntimeEnvironment):RuntimeAssessment{
  const issues:RuntimeIssue[]=[];
  const problem=(code:string,message:string)=>issues.push({code,message});
  const production=env.NODE_ENV==='production';
+ const cloudTesting=env.ASSETTRUST_CLOUD_TESTING==='YES';
+ if(env.ASSETTRUST_CLOUD_TESTING && (!cloudTesting || !production || env.API_BIND_HOST!=='127.0.0.1'))
+  problem('CLOUD_TESTING_INVALID','Restricted cloud testing requires production security and explicit loopback binding.');
+ if(cloudTesting){
+  try{
+   const url=new URL(env.DATABASE_URL||'');
+   if(url.username!=='assettrust_render_runtime'||url.pathname!=='/assettrust_testing_db')
+    throw Error('wrong testing database');
+  }catch{problem('CLOUD_TESTING_DATABASE','Restricted cloud testing requires the designated testing database and runtime role.');}
+  if(env.CLAMAV_SOCKET_PATH||env.CLAMAV_TCP_PORT)
+   problem('CLOUD_TESTING_SCANNER','Document routes are disabled in restricted cloud testing.');
+ }
+
  if(env.NODE_ENV&&!['development','test','production'].includes(env.NODE_ENV))problem('NODE_ENV_INVALID','NODE_ENV must be development, test, or production.');
  const jwt=env.JWT_SECRET||'';
  if(jwt.length<32||PLACEHOLDER.test(jwt)||new Set(jwt).size<10)problem('JWT_WEAK','Configure a unique, random JWT_SECRET with at least 32 characters.');
@@ -89,7 +102,7 @@ export function validateRuntimeConfig(env:RuntimeEnvironment):RuntimeAssessment{
   problem('PUBLIC_API_BIND','Do not bind the API to public interfaces unless access is restricted to an approved private proxy network.');
  if(production && env.DEBUG && env.DEBUG!=='false' && env.DEBUG!=='0')problem('DEBUG_PRODUCTION','Disable DEBUG in production.');
  if(production && env.VITE_DESIGN_PREVIEW==='true')problem('DEMO_PRODUCTION','Design preview must not be enabled in production.');
- if(production && (!env.CLAMAV_SOCKET_PATH || !/^\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+$/.test(env.CLAMAV_SOCKET_PATH) || env.CLAMAV_SOCKET_PATH.length>100 || env.CLAMAV_TCP_PORT))
+ if(production && !cloudTesting && (!env.CLAMAV_SOCKET_PATH || !/^\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+$/.test(env.CLAMAV_SOCKET_PATH) || env.CLAMAV_SOCKET_PATH.length>100 || env.CLAMAV_TCP_PORT))
   problem('DOCUMENT_SCANNER_REQUIRED','Production requires a trusted local ClamAV Unix socket; TCP and missing scanners are forbidden.');
  if(production&&env.ASSETTRUST_E2E_TARGET_ID)problem('TEST_MARKER_PRODUCTION','Never enable an E2E target marker in production.');
  const marker=env.ASSETTRUST_E2E_TARGET_ID;

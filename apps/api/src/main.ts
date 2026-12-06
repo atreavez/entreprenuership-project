@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import {cloudTestingRouteAllowed} from './contexts/platform/domain/cloud-testing-policy';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import { NestFactory } from '@nestjs/core';
@@ -59,6 +60,15 @@ async function bootstrap(){
  const app=await NestFactory.create(AppModule,{bodyParser:true});
  // Fail closed: never accept traffic against an unknown or partially applied schema.
  try { await app.get(SchemaProbe).assertReady(); } catch (error) { await app.close(); throw error; }
+ if(process.env.ASSETTRUST_CLOUD_TESTING==='YES'){
+  app.use((req:any,res:any,next:any)=>{
+   if(!cloudTestingRouteAllowed(req.method,req.originalUrl||req.url)){
+    res.setHeader('Cache-Control','no-store');
+    return res.status(503).json({statusCode:503,message:'Unavailable in restricted cloud testing'});
+   }
+   next();
+  });
+ }
  app.use(helmet());app.use((req:any,res:any,next:any)=>{res.setHeader('Cache-Control','no-store');next();});app.enableCors({origin:allowedWebOrigins(process.env.WEB_ORIGIN,process.env.NODE_ENV==='production'),methods:['GET','POST','PATCH','DELETE','OPTIONS'],allowedHeaders:['Content-Type','Authorization']});
  app.use((req:any,res:any,next:any)=>{if(req.method==='POST' || req.method==='PATCH' || req.method==='DELETE')res.setHeader('X-AssetTrust-Audit-Policy','sensitive-writes-audited');next();});
  app.setGlobalPrefix('api/v1');
