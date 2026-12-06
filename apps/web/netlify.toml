@@ -1,0 +1,11 @@
+# AssetTrust frontend only. Install dependencies from the monorepo root.
+[build]
+  command = "npm run build --workspace apps/web"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_DESIGN_PREVIEW = "false"
+
+# No external proxy is configured until a real HTTPS backend is available.
+# Do not redirect /api/* to index.html: missing backend requests must fail.
