@@ -38,7 +38,7 @@ async function main(){
   const timestamp=new Date().toISOString(),detail={method:'trusted_operator',scope:'platform',mfaRequired:true};
   const eventHash=hash(JSON.stringify([actor.organization_id,actor.id,'PLATFORM_ADMIN_BOOTSTRAPPED','platform_admin',actor.id,canon(detail),timestamp,previous]));
   await db.query(`INSERT INTO audit_events(id,organization_id,actor_id,action,entity_type,entity_id,detail,previous_hash,event_hash,created_at)
-     VALUES($1,$2,$3,'PLATFORM_ADMIN_BOOTSTRAPPED','platform_admin',$3,$4::jsonb,$5,$6,$7)`,[randomUUID(),actor.organization_id,actor.id,JSON.stringify(detail),previous,eventHash,timestamp]);
+     VALUES($1,$2,$3,'PLATFORM_ADMIN_BOOTSTRAPPED','platform_admin',$4,$5::jsonb,$6,$7,$8)`,[randomUUID(),actor.organization_id,actor.id,actor.id,JSON.stringify(detail),previous,eventHash,timestamp]);
   await db.query('COMMIT');
   console.log('Platform administrator appointment recorded and audit-linked. Account:',email);
  }catch(e){await db.query('ROLLBACK').catch(()=>{});throw e}finally{await db.end()}
