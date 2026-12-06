@@ -38,7 +38,7 @@ test('authorized UPDATE and DELETE must each modify exactly one row for all prot
  assert(source.includes('updated.rowCount===1'));assert(source.includes('deleted.rowCount===1'));
 });
 test('cross-tenant forbidden reads, update/delete and inserts remain covered',()=>{
- for(const label of ['no tenant scope','own-tenant SELECT','Cross-tenant UPDATE must be invisible','Cross-tenant DELETE must be invisible','tenant RLS must reject insert'])assert(source.includes(label),label);
+ for(const label of ['no tenant scope','own-tenant SELECT','Cross-tenant UPDATE must be invisible','Cross-tenant DELETE must be invisible','tenant RLS policy must reject write (not merely missing table permissions)'])assert(source.includes(label),label);
 });
 test('transaction-local scope must reset after rollback and after COMMIT',()=>{
  assert(source.includes('scope must not leak after transaction'));
@@ -48,7 +48,10 @@ test('transaction-local scope must reset after rollback and after COMMIT',()=>{
 });
 test('transient authorized operations are checked absent before fixture cleanup',()=>{
  assert(source.includes('const committed=[];const transient=[];'));
- assert(source.includes('transient.map(t=>t[key])'));
+ assert(source.includes('for(const t of transient)'));
+ assert(source.includes('Cleanup audit must see positive control'));
+ assert(source.includes("[seeded[key],t.org]"));
+ assert(source.includes('[t[key]]'));
  assert(source.includes('Transient test writes were not rolled back'));
  assert(source.indexOf('Transient test writes were not rolled back')<source.indexOf('for(const f of committed.reverse())'));
 });

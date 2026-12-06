@@ -24,7 +24,7 @@ async function main(){
   if(appointments.rows.length)throw Error('Initial platform administrator already bootstrapped. Subsequent grants require a separate audited governance workflow.');
   const {rows}=await db.query(`SELECT u.id,u.organization_id FROM users u
      JOIN auth_mfa_credentials m ON m.user_id=u.id AND m.enabled=true
-     WHERE lower(u.email)=$1 AND u.role='ORG_ADMIN' FOR SHARE OF u,m`,[email]);
+     WHERE lower(u.email)=$1 AND u.role='ORG_ADMIN' AND u.suspended_at IS NULL FOR SHARE OF u,m`,[email]);
   if(rows.length!==1)throw Error('Account must be an existing ORG_ADMIN with enabled MFA');
   if(!apply){console.log('DRY RUN: eligible existing administrator with enabled MFA; no changes made.');await db.query('ROLLBACK');return;}
   const actor=rows[0];

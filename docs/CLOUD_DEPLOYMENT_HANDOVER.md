@@ -1,0 +1,14 @@
+# AssetTrust cloud testing — operator setup
+
+The Netlify UI is deployed but POST /api/v1/auth/register returns 404 until the API is available.
+
+1. Keep checkpoint/assettrust-v87 as the deployment branch. Build from root using npm run build --workspace apps/web && node tools/netlify-api-proxy.cjs. Publish apps/web/dist. Set Node 22 (>=22.12). VITE_DESIGN_PREVIEW=false.
+2. Resolve CI failures and verify full npm ci + API/web build before cloud deployment. Do not skip security gates.
+3. Create a dedicated synthetic-data PostgreSQL/PostGIS database. Run npm run db:migrate and npm run db:check with separate operator credentials. Use a separately provisioned NO-BYPASSRLS non-owner runtime role satisfying Database.assertRuntimeIsolation. Existing CI-only provisioner must not be run against a remote DB.
+4. On a trusted checkout run node tools/prepare-cloud-env.cjs --netlify-origin https://YOUR-SITE.netlify.app. It creates a private ignored file with distinct random keys; never commit or paste this file into Netlify. Configure runtime DATABASE_URL separately in backend environment. Preserve generated keys. 
+5. Render: repository root, branch checkpoint/assettrust-v87, build npm ci --include=dev && npm run build --workspace apps/api, start npm run start --workspace apps/api. These are candidate settings, NOT a verified public production deployment. Production startup requires approved private proxy network, a trusted local ClamAV socket and persistent encrypted document storage. Do not misrepresent a public Render service as a private network or weaken runtime config. A free instance cannot be assumed to satisfy the scanner/persistence contract. Review hosting topology before enabling the API.
+6. After backend readiness is verified, set ASSETTRUST_API_ORIGIN in Netlify to the actual HTTPS backend origin (no /api path). Set the build command from step 1 and redeploy. Verify /api/v1/healthz and /api/v1/readyz through the Netlify domain. Test cookies, registration, MFA and tenant isolation using synthetic data.
+7. Intended initial platform administrator: atreavez@gmail.com. Register only once the real backend is available. Choose a new private password in the application. Enroll MFA and retain recovery codes offline. Run the existing operator bootstrap using the correct database operator connection: ASSETTRUST_PLATFORM_ADMIN_EMAIL=atreavez@gmail.com npm run bootstrap:platform:v28. After the dry run passes, set ASSETTRUST_BOOTSTRAP_CONFIRM=I_AUTHORIZE_PLATFORM_ADMIN and ASSETTRUST_BOOTSTRAP_EMAIL=atreavez@gmail.com and run npm run bootstrap:platform:v28 -- --apply. No default password, bypass route or automatic email-based privilege grant.
+8. Payment, anchoring and adjustment providers remain disconnected; no real customer data until independent production release acceptance.
+
+No cloud resources, accounts or passwords have been created by these source changes.

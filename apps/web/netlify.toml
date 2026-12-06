@@ -1,11 +1,12 @@
 # AssetTrust frontend only. Install dependencies from the monorepo root.
 [build]
-  command = "npm run build --workspace apps/web"
+  command = "npm run build --workspace apps/web && node tools/netlify-api-proxy.cjs"
   publish = "apps/web/dist"
 
 [build.environment]
   NODE_VERSION = "22"
   VITE_DESIGN_PREVIEW = "false"
 
-# No external proxy is configured until a real HTTPS backend is available.
+# Set ASSETTRUST_API_ORIGIN in Netlify to the verified HTTPS API origin.
+# The build generates a same-origin /api proxy only when configured.
 # Do not redirect /api/* to index.html: missing backend requests must fail.
